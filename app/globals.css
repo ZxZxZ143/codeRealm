@@ -1,26 +1,312 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #05030b;
+  --foreground: #f8fafc;
+  --font-code-realm-sans: Arial, Helvetica, sans-serif;
+  --font-code-realm-mono: "Courier New", Courier, monospace;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-code-realm-sans);
+  --font-mono: var(--font-code-realm-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--background);
 }
 
 body {
+  min-height: 100vh;
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+.panel {
+  border: 1px solid rgb(165 180 252 / 0.22);
+  border-radius: 0.5rem;
+  background: rgb(2 6 23 / 0.72);
+  padding: 1rem;
+  box-shadow: 0 0 36px rgb(88 28 135 / 0.18);
+  backdrop-filter: blur(14px);
+}
+
+.panel-heading {
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.panel-heading h2 {
+  font-size: 0.92rem;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #e0f2fe;
+}
+
+.panel-heading span {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #c4b5fd;
+}
+
+.game-button {
+  min-height: 2.75rem;
+  border-radius: 0.5rem;
+  padding: 0.75rem 1.1rem;
+  font-size: 0.86rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transition:
+    transform 160ms ease,
+    border-color 160ms ease,
+    background 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.game-button:hover {
+  transform: translateY(-1px);
+}
+
+.game-button-primary {
+  border: 1px solid rgb(103 232 249 / 0.65);
+  background: linear-gradient(135deg, #22d3ee, #8b5cf6 58%, #d946ef);
+  color: #020617;
+  box-shadow: 0 0 28px rgb(34 211 238 / 0.25);
+}
+
+.game-button-secondary {
+  border: 1px solid rgb(165 180 252 / 0.34);
+  background: rgb(15 23 42 / 0.82);
+  color: #e0f2fe;
+}
+
+.game-button-danger {
+  border: 1px solid rgb(244 114 182 / 0.42);
+  background: rgb(112 26 117 / 0.34);
+  color: #fce7f3;
+}
+
+.spell-card {
+  display: grid;
+  gap: 0.4rem;
+  min-height: 5.4rem;
+  border-radius: 0.5rem;
+  border: 1px solid rgb(255 255 255 / 0.13);
+  padding: 0.9rem;
+  text-align: left;
+  transition:
+    transform 160ms ease,
+    opacity 160ms ease,
+    border-color 160ms ease;
+}
+
+.spell-card:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: rgb(103 232 249 / 0.65);
+}
+
+.spell-card:disabled {
+  opacity: 0.38;
+}
+
+.spell-card-ember {
+  background: linear-gradient(135deg, rgb(127 29 29 / 0.82), rgb(88 28 135 / 0.48));
+}
+
+.spell-card-ward {
+  background: linear-gradient(135deg, rgb(14 116 144 / 0.68), rgb(30 41 59 / 0.78));
+}
+
+.spell-card-life {
+  background: linear-gradient(135deg, rgb(6 95 70 / 0.68), rgb(30 41 59 / 0.78));
+}
+
+.spell-card-logic {
+  background: linear-gradient(135deg, rgb(67 56 202 / 0.72), rgb(15 23 42 / 0.86));
+}
+
+.spell-card-loop {
+  background: linear-gradient(135deg, rgb(126 34 206 / 0.78), rgb(8 47 73 / 0.74));
+}
+
+.spell-card-bug {
+  background: linear-gradient(135deg, rgb(131 24 67 / 0.74), rgb(15 23 42 / 0.84));
+}
+
+.spell-card-array {
+  background: linear-gradient(135deg, rgb(21 94 117 / 0.74), rgb(49 46 129 / 0.72));
+}
+
+.spell-card-sort {
+  background: linear-gradient(135deg, rgb(88 28 135 / 0.78), rgb(67 56 202 / 0.68));
+}
+
+.spell-card-arcane {
+  background: linear-gradient(135deg, rgb(14 165 233 / 0.5), rgb(192 38 211 / 0.6));
+}
+
+.level-node {
+  min-height: 24rem;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 0.5rem;
+  padding: 1rem;
+  background: rgb(2 6 23 / 0.72);
+  box-shadow: 0 0 34px rgb(88 28 135 / 0.16);
+  transition:
+    transform 160ms ease,
+    border-color 160ms ease,
+    opacity 160ms ease;
+}
+
+.level-node-unlocked {
+  border-color: rgb(34 211 238 / 0.25);
+}
+
+.level-node-unlocked:hover {
+  transform: translateY(-3px);
+  border-color: rgb(34 211 238 / 0.55);
+}
+
+.level-node-locked {
+  opacity: 0.48;
+  filter: grayscale(0.45);
+}
+
+.level-node-complete {
+  box-shadow:
+    0 0 34px rgb(16 185 129 / 0.16),
+    inset 0 0 22px rgb(16 185 129 / 0.06);
+}
+
+.spellbook-page {
+  min-height: calc(100vh - 4rem);
+  border: 1px solid rgb(165 180 252 / 0.22);
+  border-radius: 0.5rem;
+  background:
+    radial-gradient(circle at 80% 10%, rgb(34 211 238 / 0.1), transparent 28%),
+    linear-gradient(135deg, rgb(15 23 42 / 0.86), rgb(2 6 23 / 0.9));
+  padding: 1.25rem;
+  box-shadow: 0 0 50px rgb(88 28 135 / 0.2);
+}
+
+@media (min-width: 640px) {
+  .spellbook-page {
+    padding: 2rem;
+  }
+}
+
+.magical-terminal {
+  border: 1px solid rgb(34 211 238 / 0.2);
+  background:
+    linear-gradient(rgb(34 211 238 / 0.03) 50%, rgb(217 70 239 / 0.03) 50%),
+    rgb(0 0 0 / 0.48);
+  background-size: 100% 8px;
+  box-shadow: inset 0 0 30px rgb(34 211 238 / 0.08);
+}
+
+.battle-stage {
+  position: relative;
+  overflow: hidden;
+}
+
+.battle-stage::before {
+  position: absolute;
+  inset: auto 8% 1.5rem;
+  height: 4rem;
+  border-radius: 999px;
+  background: radial-gradient(ellipse, rgb(34 211 238 / 0.2), transparent 70%);
+  content: "";
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes menace {
+  0%,
+  100% {
+    transform: rotate(-1deg) scale(1);
+  }
+  50% {
+    transform: rotate(1deg) scale(1.03);
+  }
+}
+
+@keyframes damage {
+  0%,
+  100% {
+    filter: none;
+    transform: translateX(0);
+  }
+  30% {
+    filter: brightness(1.8);
+    transform: translateX(-7px);
+  }
+  60% {
+    transform: translateX(7px);
+  }
+}
+
+@keyframes victory {
+  0% {
+    transform: scale(0.96);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.animate-float {
+  animation: float 3.8s ease-in-out infinite;
+}
+
+.animate-menace {
+  animation: menace 2.9s ease-in-out infinite;
+}
+
+.animate-damage {
+  animation: damage 420ms ease-in-out;
+}
+
+.animate-victory {
+  animation: victory 420ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 1ms !important;
+  }
 }
