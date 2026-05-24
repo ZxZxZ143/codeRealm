@@ -1,16 +1,18 @@
-import { HERO_MAX_HP } from "@/data/gameConfig";
 import type { BattleLogEntry, CodeBlockId, GameState } from "@/types/game";
 import { createLogEntry } from "@/utils/battleLog";
 
 export type SpellRuntime = {
   heroHp: number;
+  heroMaxHp: number;
   enemyHp: number;
   shield: number;
   corruption: number;
   score: number;
   levelId: number;
   attackDamageBonus: number;
+  conditionalDamageBonus: number;
   shieldBonus: number;
+  cleanseCorruptionBonus: number;
   enemyDamage: number;
   enemyAttackLog: string;
   weaknessFound: boolean;
@@ -29,13 +31,16 @@ export type SpellRuntime = {
 export function executeSpellBlocks(state: GameState): SpellRuntime {
   const runtime: SpellRuntime = {
     heroHp: state.hero.hp,
+    heroMaxHp: state.hero.maxHp,
     enemyHp: state.enemy.hp,
     shield: state.shield,
     corruption: state.corruption,
     score: state.score,
     levelId: state.levelId,
     attackDamageBonus: state.attackDamageBonus,
+    conditionalDamageBonus: state.conditionalDamageBonus,
     shieldBonus: state.shieldBonus,
+    cleanseCorruptionBonus: state.cleanseCorruptionBonus,
     enemyDamage: state.enemyData.damage,
     enemyAttackLog: state.enemyData.attackLog,
     weaknessFound: state.weaknessFound,
@@ -95,7 +100,7 @@ function runBlock(block: CodeBlockId, runtime: SpellRuntime) {
 
   switch (block) {
     case "attack":
-      dealDamage(runtime, 3 + stateAttackBonus(runtime), "attack() burns the enemy", "direct");
+      dealDamage(runtime, 5 + stateAttackBonus(runtime), "attack() burns the enemy", "direct");
       runtime.score += 50;
       break;
     case "shield":
@@ -105,9 +110,9 @@ function runBlock(block: CodeBlockId, runtime: SpellRuntime) {
       break;
     case "heal":
       runtime.usedHeal = true;
-      runtime.heroHp = Math.min(HERO_MAX_HP, runtime.heroHp + 3);
+      runtime.heroHp = Math.min(runtime.heroMaxHp, runtime.heroHp + 4);
       runtime.score += 25;
-      runtime.log.push(createLogEntry("heal() restores 3 HP.", "hero"));
+      runtime.log.push(createLogEntry("heal() restores 4 HP.", "hero"));
       break;
     case "ifAttack":
       runConditionalAttack(runtime);
@@ -128,7 +133,7 @@ function runBlock(block: CodeBlockId, runtime: SpellRuntime) {
       break;
     case "cleanseBug":
       runtime.bugsRemaining = Math.max(0, runtime.bugsRemaining - 1);
-      runtime.corruption = Math.max(0, runtime.corruption - 20);
+      runtime.corruption = Math.max(0, runtime.corruption - 20 - runtime.cleanseCorruptionBonus);
       runtime.score += 70;
       runtime.log.push(createLogEntry("cleanseBug() removes one corrupted spell thread.", "hero"));
       break;
@@ -139,7 +144,7 @@ function runBlock(block: CodeBlockId, runtime: SpellRuntime) {
       break;
     case "ifHeroLowHeal":
       if (runtime.heroHp < 8) {
-        runtime.heroHp = Math.min(HERO_MAX_HP, runtime.heroHp + 5);
+        runtime.heroHp = Math.min(runtime.heroMaxHp, runtime.heroHp + 5);
         runtime.conditionalHealTriggered = true;
         runtime.score += 85;
         runtime.log.push(createLogEntry("if hero.hp < 8 is true, so heal() restores 5 HP.", "hero"));
@@ -177,7 +182,7 @@ function runBlock(block: CodeBlockId, runtime: SpellRuntime) {
 
 function runConditionalAttack(runtime: SpellRuntime) {
   if (runtime.enemyHp > 0) {
-    dealDamage(runtime, 5 + stateAttackBonus(runtime), "if enemy.hp > 0 runs true, so attack()", "conditional");
+    dealDamage(runtime, 5 + stateAttackBonus(runtime) + runtime.conditionalDamageBonus, "if enemy.hp > 0 runs true, so attack()", "conditional");
     runtime.score += 75;
     return;
   }

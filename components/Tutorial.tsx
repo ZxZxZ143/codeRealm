@@ -1,4 +1,4 @@
-import { tutorialSteps } from "@/data/tutorialSteps";
+import { useI18n } from "@/i18n/I18nProvider";
 
 type TutorialProps = {
   onStart: () => void;
@@ -6,16 +6,23 @@ type TutorialProps = {
 };
 
 export default function Tutorial({ onStart, onBack }: TutorialProps) {
+  const { t } = useI18n();
+  const tutorialSteps = [
+    { title: t("tutorialStep1Title"), text: t("tutorialStep1Text") },
+    { title: t("tutorialStep2Title"), text: t("tutorialStep2Text") },
+    { title: t("tutorialStep3Title"), text: t("tutorialStep3Text") },
+  ];
+
   return (
     <section className="min-h-screen bg-[linear-gradient(135deg,#080511,#111827_48%,#06020a)] px-6 py-10 text-white">
       <div className="mx-auto flex min-h-[calc(100vh-5rem)] max-w-5xl flex-col justify-center gap-8">
         <div>
           <button className="text-sm font-semibold text-cyan-200 transition hover:text-cyan-50" onClick={onBack}>
-            Back to title
+            {t("backToTitle")}
           </button>
-          <h1 className="mt-6 text-4xl font-black sm:text-6xl">How to Play</h1>
+          <h1 className="mt-6 text-4xl font-black sm:text-6xl">{t("howToPlay")}</h1>
           <p className="mt-4 max-w-2xl text-lg leading-8 text-slate-300">
-            No interpreter, no typing pressure. Every spell card is simulated with game logic so you can focus on the programming idea.
+            {t("tutorialBody")}
           </p>
         </div>
 
@@ -32,7 +39,7 @@ export default function Tutorial({ onStart, onBack }: TutorialProps) {
         </div>
 
         <button className="game-button game-button-primary w-full sm:w-fit" onClick={onStart}>
-          Start Quest
+          {t("startQuest")}
         </button>
       </div>
     </section>

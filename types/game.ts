@@ -1,4 +1,18 @@
-export type Screen = "landing" | "tutorial" | "map" | "docs" | "battle" | "victory" | "defeat" | "reward";
+export type Screen =
+  | "landing"
+  | "tutorial"
+  | "classSelect"
+  | "map"
+  | "docs"
+  | "battle"
+  | "victory"
+  | "defeat"
+  | "reward"
+  | "aiTools"
+  | "artifacts"
+  | "codex"
+  | "mastery"
+  | "storyChoice";
 
 export type Phase =
   | "sequence"
@@ -61,6 +75,25 @@ export type RewardId =
   | "reduceStartingCorruption"
   | "improveShield";
 
+export type CharacterClassId = "logicKnight" | "loopDruid" | "debugMage" | "syntaxRogue";
+
+export type ArtifactId =
+  | "amuletCleanCode"
+  | "loopRing"
+  | "shieldCompiler"
+  | "debugLantern"
+  | "syntaxBlade";
+
+export type MasteryConcept =
+  | "Sequence"
+  | "Conditions"
+  | "Loops"
+  | "Debugging"
+  | "Variables"
+  | "Arrays"
+  | "Searching"
+  | "Sorting";
+
 export type Combatant = {
   name: string;
   hp: number;
@@ -104,6 +137,8 @@ export type GameState = {
   manaPerTurn: number;
   currentMana: number;
   maxBlocksPerTurn: number;
+  turnLimit?: number;
+  turnLimitReached: boolean;
   corruption: number;
   startingCorruption: number;
   enemyIntention: string;
@@ -121,14 +156,39 @@ export type GameState = {
   usedHeal: boolean;
   conditionBeforeAttack: boolean;
   comboMessage?: string;
+  starRating?: number;
+  summary?: LearningSummary;
   weaknessFound: boolean;
   bugsRemaining: number;
   runesSorted: boolean;
   spellArraySize: number;
   damageModifier: number;
+  classId?: CharacterClassId;
+  equippedArtifactIds: ArtifactId[];
+  conditionalDamageBonus: number;
+  loopManaDiscount: number;
+  firstLoopDiscount: number;
+  cleanseCorruptionBonus: number;
+  mistakeCorruptionBonus: number;
+  cleanCodeBonus: number;
+  testCount: number;
+  lastSpellTest?: SpellTestPreview;
   selectedBlocks: CodeBlockId[];
   log: BattleLogEntry[];
   feedback: "idle" | "hero-cast" | "enemy-hit" | "hero-hit" | "victory" | "defeat";
+};
+
+export type AchievementId =
+  | "firstSpell"
+  | "loopMaster"
+  | "bugHunter"
+  | "cleanCodeMage"
+  | "algorithmApprentice";
+
+export type LearningSummary = {
+  didWell: string;
+  mistakes: string;
+  explanation: string;
 };
 
 export type Level = {
@@ -143,6 +203,7 @@ export type Level = {
   availableBlocks: CodeBlockId[];
   manaPerTurn: number;
   maxBlocksPerTurn: number;
+  turnLimit?: number;
   enemySpecialAbility: string;
   winCondition: {
     type: WinConditionType;
@@ -154,13 +215,22 @@ export type Level = {
   successCondition: SuccessCondition;
   mentorHints: string[];
   bugs?: number;
+  type?: "battle" | "debugPuzzle";
+  brokenSpell?: DebugPuzzle;
 };
 
 export type LevelProgress = {
   completedLevelIds: number[];
   unlockedLevelIds: number[];
   bestScores: Record<number, number>;
+  bestStars: Record<number, number>;
+  achievementIds: AchievementId[];
   claimedRewardLevelIds: number[];
+  selectedClassId?: CharacterClassId;
+  unlockedArtifactIds: ArtifactId[];
+  equippedArtifactIds: ArtifactId[];
+  mastery: Record<MasteryConcept, number>;
+  storyChoices: Record<number, string>;
   upgrades: PlayerUpgrades;
 };
 
@@ -180,6 +250,36 @@ export type DocumentationSection = {
   codeExample: string;
   gameExplanation: string;
   battleUse: string;
+};
+
+export type CharacterClass = {
+  id: CharacterClassId;
+  name: string;
+  description: string;
+};
+
+export type Artifact = {
+  id: ArtifactId;
+  name: string;
+  description: string;
+};
+
+export type DebugPuzzle = {
+  prompt: string;
+  brokenBlocks: string[];
+  fixes: Array<{
+    id: string;
+    label: string;
+    isCorrect: boolean;
+    explanation: string;
+  }>;
+};
+
+export type SpellTestPreview = {
+  manaCost: number;
+  expectedDamage: number;
+  expectedHealing: number;
+  warnings: string[];
 };
 
 export type SpellResult = {

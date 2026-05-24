@@ -1,4 +1,6 @@
 import { codeBlocks } from "@/data/codeBlocks";
+import { getBlockDescription } from "@/i18n/content";
+import { useI18n } from "@/i18n/I18nProvider";
 import type { CodeBlockId } from "@/types/game";
 
 type CodeBlockPaletteProps = {
@@ -7,11 +9,13 @@ type CodeBlockPaletteProps = {
 };
 
 export default function CodeBlockPalette({ availableBlocks, onAddBlock }: CodeBlockPaletteProps) {
+  const { language, t } = useI18n();
+
   return (
     <section className="panel">
       <div className="panel-heading">
-        <h2>Spell Cards</h2>
-        <span>{availableBlocks.length} unlocked</span>
+        <h2>{t("spellCards")}</h2>
+        <span>{availableBlocks.length} {t("unlocked")}</span>
       </div>
       <div className="grid gap-3">
         {codeBlocks.map((block) => {
@@ -26,7 +30,7 @@ export default function CodeBlockPalette({ availableBlocks, onAddBlock }: CodeBl
             >
               <span className="font-mono text-sm font-bold text-white">{block.label}</span>
               <span className="text-left text-xs leading-5 text-slate-300">
-                {isLocked ? "Unlock in a later lesson." : `${block.description} Cost: ${block.manaCost} mana.`}
+                {isLocked ? t("lockedLater") : `${getBlockDescription(block.id, language)} ${t("selectedCost")}: ${block.manaCost} ${t("mana")}.`}
               </span>
             </button>
           );

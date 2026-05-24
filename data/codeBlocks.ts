@@ -18,7 +18,7 @@ export const codeBlocks: CodeBlock[] = [
   {
     id: "heal",
     label: "heal()",
-    description: "Restore 3 hero HP.",
+    description: "Restore 4 hero HP.",
     manaCost: 2,
     affinity: "life",
   },
@@ -75,14 +75,14 @@ export const codeBlocks: CodeBlock[] = [
     id: "repeatWhileEnemyAlive",
     label: "repeat while enemy.hp > 0",
     description: "Repeat attacks until the spell runs out of energy.",
-    manaCost: 4,
+    manaCost: 5,
     affinity: "loop",
   },
   {
     id: "fixEachBug",
     label: "for each bug in bugs: fix(bug)",
     description: "Fix every bug in a list.",
-    manaCost: 3,
+    manaCost: 2,
     affinity: "bug",
   },
   {
@@ -103,7 +103,7 @@ export const codeBlocks: CodeBlock[] = [
     id: "findWeakness",
     label: "find(weakness)",
     description: "Search for the enemy weakness.",
-    manaCost: 2,
+    manaCost: 1,
     affinity: "arcane",
   },
 ];

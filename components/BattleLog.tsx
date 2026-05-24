@@ -1,3 +1,4 @@
+import { useI18n } from "@/i18n/I18nProvider";
 import type { BattleLogEntry } from "@/types/game";
 
 type BattleLogProps = {
@@ -14,11 +15,13 @@ const toneClass: Record<BattleLogEntry["tone"], string> = {
 };
 
 export default function BattleLog({ log }: BattleLogProps) {
+  const { t } = useI18n();
+
   return (
     <section className="panel">
       <div className="panel-heading">
-        <h2>Battle Log</h2>
-        <span>arcane terminal</span>
+        <h2>{t("battleLog")}</h2>
+        <span>{t("arcaneTerminal")}</span>
       </div>
       <div className="magical-terminal h-64 overflow-y-auto rounded-md p-4 font-mono text-xs leading-6">
         {log.slice(-14).map((item) => (

@@ -1,4 +1,6 @@
 import { documentationSections } from "@/data/documentation";
+import LanguageSwitcher from "@/components/ui/LanguageSwitcher";
+import { useI18n } from "@/i18n/I18nProvider";
 
 type DocumentationProps = {
   selectedSectionId: string;
@@ -7,6 +9,7 @@ type DocumentationProps = {
 };
 
 export default function Documentation({ selectedSectionId, onBack, onSelectSection }: DocumentationProps) {
+  const { t } = useI18n();
   const selectedSection =
     documentationSections.find((section) => section.id === selectedSectionId) ?? documentationSections[0];
 
@@ -15,11 +18,12 @@ export default function Documentation({ selectedSectionId, onBack, onSelectSecti
       <div className="mx-auto grid max-w-7xl gap-5 lg:grid-cols-[300px_1fr]">
         <aside className="panel h-fit">
           <button className="mb-5 text-sm font-semibold text-cyan-200 transition hover:text-cyan-50" onClick={onBack}>
-            Back
+            {t("back")}
           </button>
+          <LanguageSwitcher />
           <div className="panel-heading">
             <h1>Spellbook</h1>
-            <span>docs</span>
+            <span>{t("docs")}</span>
           </div>
           <nav className="grid gap-2">
             {documentationSections.map((section) => (
@@ -35,25 +39,25 @@ export default function Documentation({ selectedSectionId, onBack, onSelectSecti
         </aside>
 
         <article className="spellbook-page">
-          <p className="text-xs font-bold uppercase tracking-[0.24em] text-cyan-200">Learning Library</p>
+          <p className="text-xs font-bold uppercase tracking-[0.24em] text-cyan-200">{t("learningLibrary")}</p>
           <h2 className="mt-3 text-4xl font-black">{selectedSection.title}</h2>
           <p className="mt-5 max-w-3xl text-lg leading-8 text-slate-200">{selectedSection.explanation}</p>
 
           <div className="mt-8 grid gap-5 xl:grid-cols-2">
             <section className="rounded-lg border border-cyan-300/20 bg-black/25 p-5">
-              <h3 className="text-sm font-black uppercase tracking-[0.18em] text-cyan-200">Code-like Example</h3>
+              <h3 className="text-sm font-black uppercase tracking-[0.18em] text-cyan-200">{t("codeExample")}</h3>
               <pre className="mt-4 overflow-x-auto rounded-md border border-violet-300/20 bg-slate-950/80 p-4 font-mono text-sm leading-7 text-cyan-100">
                 {selectedSection.codeExample}
               </pre>
             </section>
             <section className="rounded-lg border border-violet-300/20 bg-black/25 p-5">
-              <h3 className="text-sm font-black uppercase tracking-[0.18em] text-violet-200">In CodeRealm</h3>
+              <h3 className="text-sm font-black uppercase tracking-[0.18em] text-violet-200">{t("inCodeRealm")}</h3>
               <p className="mt-4 leading-7 text-slate-300">{selectedSection.gameExplanation}</p>
             </section>
           </div>
 
           <section className="mt-5 rounded-lg border border-fuchsia-300/20 bg-fuchsia-950/15 p-5">
-            <h3 className="text-sm font-black uppercase tracking-[0.18em] text-fuchsia-200">When Used In Battle</h3>
+            <h3 className="text-sm font-black uppercase tracking-[0.18em] text-fuchsia-200">{t("whenUsed")}</h3>
             <p className="mt-4 leading-7 text-slate-300">{selectedSection.battleUse}</p>
           </section>
         </article>

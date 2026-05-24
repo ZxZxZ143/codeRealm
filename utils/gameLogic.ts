@@ -1,17 +1,28 @@
 import { DEFAULT_STARTING_CORRUPTION, HERO_MAX_HP, MAX_CORRUPTION } from "@/data/gameConfig";
 import { getLevelById, levels } from "@/data/levels";
-import type { CodeBlockId, GameState, Level, PlayerUpgrades, SpellResult } from "@/types/game";
+import type { ArtifactId, CharacterClassId, CodeBlockId, GameState, Level, PlayerUpgrades, SpellResult } from "@/types/game";
 import { createLogEntry, resetLogIds } from "@/utils/battleLog";
 import { defaultUpgrades } from "@/utils/progressStorage";
 import { getSpellManaCost } from "@/utils/spellCost";
 import { applyEnemyCounterAttack, executeSpellBlocks, type SpellRuntime } from "@/utils/spellRunner";
+import { calculateStars, createLearningSummary } from "@/utils/postLevel";
 
-export function createInitialGameState(level: Level = levels[0], upgrades: PlayerUpgrades = defaultUpgrades): GameState {
+type BattleBuild = {
+  classId?: CharacterClassId;
+  equippedArtifactIds?: ArtifactId[];
+};
+
+export function createInitialGameState(level: Level = levels[0], upgrades: PlayerUpgrades = defaultUpgrades, build: BattleBuild = {}): GameState {
   resetLogIds();
 
+  const equippedArtifactIds = build.equippedArtifactIds ?? [];
+  const hasArtifact = (artifactId: ArtifactId) => equippedArtifactIds.includes(artifactId);
   const manaPerTurn = level.manaPerTurn + upgrades.manaBonus;
   const heroMaxHp = HERO_MAX_HP + upgrades.maxHpBonus;
-  const startingCorruption = Math.max(0, DEFAULT_STARTING_CORRUPTION - upgrades.startingCorruptionReduction);
+  const startingCorruption = Math.max(
+    0,
+    DEFAULT_STARTING_CORRUPTION - upgrades.startingCorruptionReduction - (hasArtifact("amuletCleanCode") ? 10 : 0),
+  );
 
   return {
     levelId: level.id,
@@ -23,11 +34,13 @@ export function createInitialGameState(level: Level = levels[0], upgrades: Playe
     manaPerTurn,
     currentMana: manaPerTurn,
     maxBlocksPerTurn: level.maxBlocksPerTurn,
+    turnLimit: level.turnLimit,
+    turnLimitReached: false,
     corruption: startingCorruption,
     startingCorruption,
     enemyIntention: level.enemy.intention,
-    attackDamageBonus: upgrades.attackDamageBonus,
-    shieldBonus: upgrades.shieldBonus,
+    attackDamageBonus: upgrades.attackDamageBonus + (build.classId === "syntaxRogue" ? 1 : 0) + (hasArtifact("syntaxBlade") ? 1 : 0),
+    shieldBonus: upgrades.shieldBonus + (hasArtifact("shieldCompiler") ? 1 : 0),
     hero: { name: "Apprentice", hp: heroMaxHp, maxHp: heroMaxHp },
     enemy: { name: level.enemy.name, hp: level.enemy.hp, maxHp: level.enemy.hp },
     enemyData: level.enemy,
@@ -44,12 +57,23 @@ export function createInitialGameState(level: Level = levels[0], upgrades: Playe
     runesSorted: false,
     spellArraySize: 0,
     damageModifier: 0,
+    classId: build.classId,
+    equippedArtifactIds,
+    conditionalDamageBonus: build.classId === "logicKnight" ? 2 : 0,
+    loopManaDiscount: build.classId === "loopDruid" ? 1 : 0,
+    firstLoopDiscount: hasArtifact("loopRing") ? 1 : 0,
+    cleanseCorruptionBonus: (build.classId === "debugMage" ? 10 : 0) + (hasArtifact("debugLantern") ? 10 : 0),
+    mistakeCorruptionBonus: build.classId === "syntaxRogue" ? 5 : 0,
+    cleanCodeBonus: 0,
+    testCount: 0,
     selectedBlocks: [],
     feedback: "idle",
     log: [
       createLogEntry(level.enemy.introLog, "danger"),
       createLogEntry(`Objective: ${level.objective}`, "mentor"),
     ],
+    summary: undefined,
+    starRating: undefined,
   };
 }
 
@@ -94,6 +118,7 @@ export function addHint(state: GameState): GameState {
   return {
     ...state,
     hintCount: state.hintCount + 1,
+    score: nextHintIndex >= 3 ? Math.max(0, state.score - 50) : state.score,
     log: [...state.log, createLogEntry(`Mentor hint: ${hint}`, "mentor")],
     feedback: "idle",
   };
@@ -104,7 +129,7 @@ export function runSpell(state: GameState): SpellResult {
     return applyCorruptionAndContinue(state, 10, "No spell blocks placed. Corruption rises by 10.");
   }
 
-  const manaCost = getSpellManaCost(state.selectedBlocks);
+  const manaCost = getSpellManaCost(state.selectedBlocks, state);
   if (manaCost > state.currentMana) {
     return {
       state: {
@@ -126,11 +151,11 @@ export function runSpell(state: GameState): SpellResult {
   const wrongBlock = didUseWrongObjectiveBlock(state, specialRuntime);
 
   let score = specialRuntime.score;
-  let corruption = specialRuntime.corruption + (wrongBlock ? 10 : 0);
+  let corruption = specialRuntime.corruption + (wrongBlock ? 10 + state.mistakeCorruptionBonus : 0);
   const log = [...specialRuntime.log];
 
   if (wrongBlock) {
-    log.push(createLogEntry("That block works against this objective. Corruption rises by 10.", "danger"));
+    log.push(createLogEntry(`That block works against this objective. Corruption rises by ${10 + state.mistakeCorruptionBonus}.`, "danger"));
   }
 
   if (objectiveComplete) {
@@ -158,7 +183,10 @@ export function runSpell(state: GameState): SpellResult {
       state: {
         ...nextBattleState(state, { ...specialRuntime, score, corruption }, log, "victory"),
         enemy: { ...state.enemy, hp: Math.max(0, specialRuntime.enemyHp) },
-        score: score + specialRuntime.heroHp * 10,
+        score: score + specialRuntime.heroHp * 10 + calculateCleanCodeBonus({ ...state, corruption }),
+        cleanCodeBonus: calculateCleanCodeBonus({ ...state, corruption }),
+        starRating: calculateStars({ ...state, enemy: { ...state.enemy, hp: Math.max(0, specialRuntime.enemyHp) }, hero: { ...state.hero, hp: specialRuntime.heroHp }, turn: state.turn, corruption }),
+        summary: createLearningSummary({ ...state, enemy: { ...state.enemy, hp: Math.max(0, specialRuntime.enemyHp) }, corruption }),
       },
       outcome: "victory",
     };
@@ -182,18 +210,79 @@ export function runSpell(state: GameState): SpellResult {
         ...nextBattleState(state, enemyRuntime, enemyRuntime.log, "defeat"),
         hero: { ...state.hero, hp: Math.max(0, enemyRuntime.heroHp) },
         corruption: Math.min(MAX_CORRUPTION, enemyRuntime.corruption),
+        summary: createLearningSummary({ ...state, corruption: Math.min(MAX_CORRUPTION, enemyRuntime.corruption) }),
       },
       outcome: "defeat",
     };
   }
 
+  const nextTurn = state.turn + 1;
+  const limitReached = state.turnLimit !== undefined && nextTurn > state.turnLimit;
+  const limitLog = limitReached
+    ? [...enemyRuntime.log, createLogEntry(`Turn limit reached after turn ${state.turnLimit}. Choose a new plan or return to the level map.`, "danger")]
+    : enemyRuntime.log;
+
   return {
     state: {
-      ...nextBattleState(state, enemyRuntime, enemyRuntime.log, enemyRuntime.heroHp < specialRuntime.heroHp ? "hero-hit" : "enemy-hit"),
+      ...nextBattleState(state, enemyRuntime, limitLog, enemyRuntime.heroHp < specialRuntime.heroHp ? "hero-hit" : "enemy-hit"),
       currentMana: state.manaPerTurn,
-      turn: state.turn + 1,
+      turn: nextTurn,
+      turnLimitReached: limitReached,
     },
     outcome: "battle",
+  };
+}
+
+export function removeBlockFromSpell(state: GameState, index: number): GameState {
+  return {
+    ...state,
+    selectedBlocks: state.selectedBlocks.filter((_, currentIndex) => currentIndex !== index),
+    feedback: "idle",
+  };
+}
+
+export function moveBlockInSpell(state: GameState, index: number, direction: -1 | 1): GameState {
+  const targetIndex = index + direction;
+
+  if (targetIndex < 0 || targetIndex >= state.selectedBlocks.length) {
+    return state;
+  }
+
+  const selectedBlocks = [...state.selectedBlocks];
+  [selectedBlocks[index], selectedBlocks[targetIndex]] = [selectedBlocks[targetIndex], selectedBlocks[index]];
+
+  return { ...state, selectedBlocks, feedback: "idle" };
+}
+
+export function duplicateBlockInSpell(state: GameState, index: number): GameState {
+  const blockId = state.selectedBlocks[index];
+
+  return blockId ? addBlockToSpell(state, blockId) : state;
+}
+
+export function testSpell(state: GameState): GameState {
+  const manaCost = getSpellManaCost(state.selectedBlocks, state);
+  const expectedDamage = state.selectedBlocks.reduce((total, blockId) => {
+    if (blockId === "attack") return total + 5 + state.attackDamageBonus;
+    if (blockId === "ifAttack") return total + 5 + state.attackDamageBonus + state.conditionalDamageBonus;
+    if (blockId === "powerAttack") return total + 8 + state.attackDamageBonus;
+    if (blockId === "repeatAttack") return total + 12 + state.attackDamageBonus;
+    if (blockId === "repeatWhileEnemyAlive") return total + Math.min(18, state.enemy.hp);
+    return total;
+  }, 0);
+  const expectedHealing = state.selectedBlocks.reduce((total, blockId) => total + (blockId === "heal" ? 4 : blockId === "ifHeroLowHeal" && state.hero.hp < 8 ? 5 : 0), 0);
+  const warnings = [
+    ...(manaCost > state.currentMana ? ["This spell costs more mana than you have."] : []),
+    ...(state.selectedBlocks.length > state.maxBlocksPerTurn ? ["This spell exceeds the command limit."] : []),
+    ...(state.selectedBlocks.length === 0 ? ["Empty spells increase corruption."] : []),
+  ];
+
+  return {
+    ...state,
+    testCount: state.testCount + 1,
+    lastSpellTest: { manaCost, expectedDamage, expectedHealing, warnings },
+    score: Math.max(0, state.score - Math.max(0, state.testCount - 1) * 5),
+    log: [...state.log, createLogEntry(`Test Spell: ${expectedDamage} expected damage, ${expectedHealing} expected healing, ${manaCost} mana.`, "system")],
   };
 }
 
@@ -252,6 +341,7 @@ function nextBattleState(
     spellArraySize: runtime.spellArraySize,
     damageModifier: runtime.damageModifier,
     selectedBlocks: [],
+    turnLimitReached: false,
     feedback,
     log,
   };
@@ -303,6 +393,23 @@ function applySpecialMechanic(state: GameState, runtime: SpellRuntime): SpellRun
   if (state.levelId === 7 && !isLogicalSpellOrder(state.selectedBlocks) && enemyHp < state.enemy.hp) {
     enemyHp = Math.min(state.enemy.maxHp, enemyHp + 8);
     log.push(createLogEntry("Sort Dragon punishes unsorted spells and restores 8 HP.", "danger"));
+  }
+
+  if (state.levelId === 9) {
+    if (state.enemy.hp > Math.ceil(state.enemy.maxHp * 0.66) && !isLogicalSpellOrder(state.selectedBlocks)) {
+      enemyHp = Math.min(state.enemy.maxHp, enemyHp + 6);
+      log.push(createLogEntry("Syntax Dragon phase 1 rejects unordered syntax and restores 6 HP.", "danger"));
+    } else if (state.enemy.hp > Math.ceil(state.enemy.maxHp * 0.33) && runtime.bugsRemaining > 0) {
+      return {
+        ...runtime,
+        enemyHp,
+        corruption: Math.min(MAX_CORRUPTION, runtime.corruption + 15),
+        log: [...log, createLogEntry("Syntax Dragon phase 2 injects parser corruption.", "danger")],
+      };
+    } else if (runtime.loopBlocksUsed === 0) {
+      enemyHp = Math.min(state.enemy.maxHp, enemyHp + 8);
+      log.push(createLogEntry("Syntax Dragon phase 3 demands loop pressure and regenerates 8 HP.", "danger"));
+    }
   }
 
   return { ...runtime, enemyHp, log };
@@ -389,4 +496,15 @@ function isLogicalSpellOrder(blocks: CodeBlockId[]) {
   };
 
   return blocks.every((block, index) => index === 0 || orderGroup(blocks[index - 1]) <= orderGroup(block));
+}
+
+function calculateCleanCodeBonus(state: Pick<GameState, "selectedBlocks" | "turn" | "corruption" | "startingCorruption" | "hintCount" | "testCount">) {
+  let bonus = 0;
+
+  if (state.selectedBlocks.length <= 3) bonus += 50;
+  if (state.turn <= 4) bonus += 50;
+  if (state.corruption <= state.startingCorruption) bonus += 75;
+  if (state.hintCount === 0) bonus += 25;
+
+  return Math.max(0, bonus - state.testCount * 5);
 }

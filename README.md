@@ -17,6 +17,13 @@ The project is a frontend-only Next.js app. It does not use a backend, authentic
 - Combo detection for useful block sequences.
 - Level-specific win conditions beyond enemy HP.
 - Reward choice screen after victory with persistent upgrades.
+- Live pseudo-code preview for selected visual blocks.
+- Step-by-step block highlighting during spell execution.
+- Star ratings and learning summaries after level completion.
+- Achievements saved in localStorage.
+- Demo Mode for quick project video walkthroughs.
+- AI Tools Used screen.
+- Language switcher with English, Russian, Kazakh, Turkish and Spanish.
 - Battle arena with hero HP, enemy HP, mana, corruption, objective card, enemy special ability panel, mentor panel and magical terminal log.
 - Progressive AI Wizard Mentor hints.
 - Victory/defeat result screen with score and map return.
@@ -50,6 +57,18 @@ Each level is defined in `data/levels.ts`, including title, concept, difficulty,
 - Searching
 - Sorting
 - Algorithmic thinking
+
+## Languages
+
+The UI includes a lightweight i18n system with selectable languages:
+
+- English
+- Русский
+- Қазақша
+- Türkçe
+- Español
+
+The selected language is saved in localStorage. Code examples such as `attack()` and `repeat(3): attack()` remain untranslated, while surrounding explanations and controls are localized.
 
 ## Gameplay
 
